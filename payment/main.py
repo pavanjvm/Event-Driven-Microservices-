@@ -4,6 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 import requests
 from fastapi.background import BackgroundTasks
+import time
+
 
 app = FastAPI()
 app.add_middleware(
@@ -46,9 +48,21 @@ async def create(request:Request, background_tasks:BackgroundTasks):
     )
     order.save()
     background_tasks.add_task(order_completed,order)
-    return req.json()
+    return order
 
 def order_completed(order:Order):
-    time.sleep(5)
+    print("started waiting")
+    time.sleep(10)
+    print("done waiting")
     order.status = 'completed'
     order.save()
+    
+    redis.xadd('order_completed',order.dict(),'*')
+
+
+@app.get("/order/{pk}")
+
+def get_orderby_id(pk:str):
+    return Order.get(pk)
+
+    
